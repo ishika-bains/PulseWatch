@@ -8,6 +8,7 @@ services:
   - type: web
     name: pulsewatch
     runtime: docker
+    dockerfilePath: ./Dockerfile
     plan: free
     healthCheckPath: /actuator/health
     envVars:
@@ -35,3 +36,7 @@ services:
           property: password
       - key: JPA_DDL_AUTO
         value: update
+      - key: PULSEWATCH_POOL_SIZE
+        value: "5"
+      - key: PULSEWATCH_SCHEDULER_INTERVAL_MS
+        value: "10000"

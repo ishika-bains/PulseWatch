@@ -259,11 +259,12 @@ $env:DB_PASSWORD = "your_secure_password"
 
 ### 5. Cloud Deployment (Render Blueprint)
 
-The repository includes [render.yaml](render.yaml) configured for Docker deployment with a managed PostgreSQL instance (`pulsewatch-db`), `SPRING_PROFILES_ACTIVE=prod`, and `/actuator/health` health checks:
+The repository includes [render.yaml](render.yaml) configured for Docker deployment with a managed PostgreSQL instance (`pulsewatch-db`), `SPRING_PROFILES_ACTIVE=prod`, container-aware JVM memory limits in `Dockerfile`, bounded HikariCP pooling, and `/actuator/health` health checks:
 
-1. Push the repository to GitHub.
-2. In Render, choose **New → Blueprint** and connect the GitHub repository.
-3. Render automatically provisions the PostgreSQL database and injects `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and `DB_PASSWORD` into the web service.
+1. Commit and push the repository to GitHub.
+2. In the Render dashboard, choose **New → Blueprint** and connect your GitHub repository.
+3. Render automatically provisions the `pulsewatch-db` PostgreSQL database, assigns a dynamic `PORT` (bound by `server.port=${PORT:8080}`), and injects `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, and `DB_PASSWORD` into the `pulsewatch` web service.
+4. Once the deploy finishes, Render routes public HTTPS traffic to `/actuator/health` and the PulseWatch dashboard.
 
 ---
 
