@@ -1,0 +1,37 @@
+databases:
+  - name: pulsewatch-db
+    databaseName: pulsewatch
+    user: pulsewatch_user
+    plan: free
+
+services:
+  - type: web
+    name: pulsewatch
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_HOST
+        fromDatabase:
+          name: pulsewatch-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: pulsewatch-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: pulsewatch-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: pulsewatch-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: pulsewatch-db
+          property: password
+      - key: JPA_DDL_AUTO
+        value: update

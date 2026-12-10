@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PulseWatch – Network &amp; Application Experience Monitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+        <div class="sidebar-brand">
+            <div class="brand-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-title">PulseWatch</div>
+                <div class="brand-subtitle">Experience Monitor</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <button class="nav-item active" data-view="overview" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                </svg>
+                <span>Overview</span>
+            </button>
+
+            <button class="nav-item" data-view="monitors" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 7v5l3 3"/>
+                </svg>
+                <span>Monitors</span>
+                <span id="navMonitorCount" class="nav-badge">0</span>
+            </button>
+
+            <button class="nav-item" data-view="monitor-detail" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 3v18h18"/>
+                    <path d="M7 15l4-4 4 3 5-7"/>
+                </svg>
+                <span>Monitor Details</span>
+            </button>
+
+            <button class="nav-item" data-view="incidents" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <span>Incidents</span>
+                <span id="navOpenIncidentCount" class="nav-badge nav-badge-danger" hidden>0</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="system-pill">
+                <span class="pulse-dot"></span>
+                <div>
+                    <div class="system-pill-label">Engine Status</div>
+                    <div id="sidebarEngineStatus" class="system-pill-value">Connecting...</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button id="mobileMenuBtn" class="icon-btn mobile-only" type="button" aria-label="Toggle navigation">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="3" y1="6" x2="21" y2="6"/>
+                        <line x1="3" y1="12" x2="21" y2="12"/>
+                        <line x1="3" y1="18" x2="21" y2="18"/>
+                    </svg>
+                </button>
+                <div>
+                    <h1 id="pageTitle" class="page-title">Overview</h1>
+                    <p id="pageSubtitle" class="page-subtitle">Real-time availability, response latency, and incident telemetry</p>
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <label class="auto-refresh-toggle" title="Automatically refresh dashboard every 10 seconds">
+                    <input type="checkbox" id="autoRefreshToggle" checked>
+                    <span>Auto-refresh</span>
+                </label>
+                <span id="lastUpdatedLabel" class="last-updated">Syncing...</span>
+                <button id="refreshBtn" class="btn btn-secondary" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="23 4 23 10 17 10"/>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                    </svg>
+                    <span>Refresh</span>
+                </button>
+                <button id="openAddMonitorBtn" class="btn btn-primary" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    <span>Add Monitor</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Global Error Banner -->
+        <div id="globalErrorBanner" class="alert alert-error" role="alert" hidden>
+            <div class="alert-content">
+                <strong>Unable to load latest telemetry:</strong>
+                <span id="globalErrorText"></span>
+            </div>
+            <button id="dismissErrorBtn" class="icon-btn" type="button" aria-label="Dismiss error">&times;</button>
+        </div>
+
+        <main class="content-area">
+            <!-- VIEW 1: OVERVIEW -->
+            <section id="view-overview" class="view-section active">
+                <div class="kpi-grid">
+                    <article class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Total Monitors</span>
+                            <span class="kpi-icon kpi-icon-indigo">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                            </span>
+                        </div>
+                        <div id="kpiTotalMonitors" class="kpi-value">–</div>
+                        <div id="kpiEnabledSub" class="kpi-sub">– enabled</div>
+                    </article>
+
+                    <article class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Endpoints UP</span>
+                            <span class="kpi-icon kpi-icon-green">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+                            </span>
+                        </div>
+                        <div id="kpiUpMonitors" class="kpi-value text-success">–</div>
+                        <div class="kpi-sub">Healthy responses (2xx–3xx)</div>
+                    </article>
+
+                    <article class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Endpoints DOWN</span>
+                            <span class="kpi-icon kpi-icon-red">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                            </span>
+                        </div>
+                        <div id="kpiDownMonitors" class="kpi-value text-danger">–</div>
+                        <div id="kpiUnknownSub" class="kpi-sub">– unknown state</div>
+                    </article>
+
+                    <article class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Overall Uptime</span>
+                            <span class="kpi-icon kpi-icon-blue">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            </span>
+                        </div>
+                        <div id="kpiOverallUptime" class="kpi-value">–%</div>
+                        <div class="kpi-sub">Across all recorded checks</div>
+                    </article>
+
+                    <article class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Avg Response Time</span>
+                            <span class="kpi-icon kpi-icon-indigo">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                            </span>
+                        </div>
+                        <div id="kpiAvgResponse" class="kpi-value">– ms</div>
+                        <div id="kpiOpenIncidentsSub" class="kpi-sub">– open incidents</div>
+                    </article>
+                </div>
+
+                <!-- Overview Charts -->
+                <div class="charts-grid-2">
+                    <article class="card chart-card">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Response Time Trend</h2>
+                                <p class="card-subtitle">Recent check latency across active monitors (ms)</p>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="overviewLatencyChart"></canvas>
+                            <div id="overviewLatencyEmpty" class="chart-empty" hidden>No check history recorded yet.</div>
+                        </div>
+                    </article>
+
+                    <article class="card chart-card">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Successful vs Failed Checks</h2>
+                                <p class="card-subtitle">Aggregated check outcomes and uptime breakdown</p>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="overviewUptimeChart"></canvas>
+                            <div id="overviewUptimeEmpty" class="chart-empty" hidden>Add and run monitors to populate uptime analytics.</div>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="charts-grid-2">
+                    <article class="card chart-card">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Incident &amp; Downtime Trend</h2>
+                                <p class="card-subtitle">Downtime duration (seconds) across recent incidents</p>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="overviewIncidentChart"></canvas>
+                            <div id="overviewIncidentEmpty" class="chart-empty" hidden>No downtime incidents recorded.</div>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Recent Incidents</h2>
+                                <p class="card-subtitle">Latest availability disruptions and recoveries</p>
+                            </div>
+                            <button class="btn btn-ghost btn-sm" data-goto="incidents" type="button">View all</button>
+                        </div>
+                        <div id="overviewIncidentsContainer" class="table-container"></div>
+                    </article>
+                </div>
+
+                <article class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Monitored Endpoints Snapshot</h2>
+                            <p class="card-subtitle">Click any endpoint to inspect detailed response metrics and history</p>
+                        </div>
+                        <button class="btn btn-ghost btn-sm" data-goto="monitors" type="button">Manage monitors</button>
+                    </div>
+                    <div id="overviewMonitorsContainer" class="table-container"></div>
+                </article>
+            </section>
+
+            <!-- VIEW 2: MONITORS MANAGEMENT -->
+            <section id="view-monitors" class="view-section" hidden>
+                <div class="toolbar card">
+                    <div class="toolbar-filters">
+                        <div class="search-box">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                            <input id="monitorSearchInput" type="search" placeholder="Search by monitor name or URL...">
+                        </div>
+
+                        <select id="monitorEnabledFilter" class="select-input" aria-label="Filter by monitoring state">
+                            <option value="all">All States</option>
+                            <option value="enabled">Enabled Only</option>
+                            <option value="disabled">Paused Only</option>
+                        </select>
+
+                        <select id="monitorStatusFilter" class="select-input" aria-label="Filter by availability status">
+                            <option value="all">All Statuses</option>
+                            <option value="UP">UP</option>
+                            <option value="DOWN">DOWN</option>
+                            <option value="UNKNOWN">UNKNOWN</option>
+                        </select>
+                    </div>
+                </div>
+
+                <article class="card">
+                    <div id="monitorsTableContainer" class="table-container"></div>
+                </article>
+            </section>
+
+            <!-- VIEW 3: MONITOR DETAILS -->
+            <section id="view-monitor-detail" class="view-section" hidden>
+                <div class="detail-header card">
+                    <div class="detail-header-left">
+                        <button id="backToMonitorsBtn" class="btn btn-ghost btn-sm" type="button">&larr; Back</button>
+                        <div class="detail-selector-wrap">
+                            <label for="detailMonitorSelect" class="sr-only">Select monitor</label>
+                            <select id="detailMonitorSelect" class="select-input"></select>
+                        </div>
+                        <div id="detailTitleMeta" class="detail-title-meta"></div>
+                    </div>
+                    <div id="detailActions" class="detail-actions"></div>
+                </div>
+
+                <div id="detailEmptyState" class="card empty-state" hidden>
+                    <h3>No monitor selected</h3>
+                    <p>Register a website or API endpoint to view response-time trends, uptime analytics, and check history.</p>
+                    <button class="btn btn-primary" data-open-add="true" type="button">Add Your First Monitor</button>
+                </div>
+
+                <div id="detailContent">
+                    <div class="kpi-grid">
+                        <article class="kpi-card">
+                            <div class="kpi-header"><span class="kpi-label">Uptime</span></div>
+                            <div id="detailUptime" class="kpi-value">–%</div>
+                            <div id="detailChecksRatio" class="kpi-sub">–</div>
+                        </article>
+                        <article class="kpi-card">
+                            <div class="kpi-header"><span class="kpi-label">Avg Response Time</span></div>
+                            <div id="detailAvgLatency" class="kpi-value">– ms</div>
+                            <div id="detailMinMaxLatency" class="kpi-sub">Min – / Max –</div>
+                        </article>
+                        <article class="kpi-card">
+                            <div class="kpi-header"><span class="kpi-label">Latest Response</span></div>
+                            <div id="detailLastLatency" class="kpi-value">– ms</div>
+                            <div id="detailHttpStatus" class="kpi-sub">HTTP –</div>
+                        </article>
+                        <article class="kpi-card">
+                            <div class="kpi-header"><span class="kpi-label">Successful / Failed</span></div>
+                            <div id="detailSuccessFail" class="kpi-value">– / –</div>
+                            <div id="detailLastChecked" class="kpi-sub">Last checked: –</div>
+                        </article>
+                    </div>
+
+                    <div class="charts-grid-2">
+                        <article class="card chart-card">
+                            <div class="card-header">
+                                <div>
+                                    <h2 class="card-title">Response Time History</h2>
+                                    <p class="card-subtitle">Latency per check in milliseconds</p>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="detailLatencyChart"></canvas>
+                                <div id="detailLatencyEmpty" class="chart-empty" hidden>No checks executed yet. Click "Check Now" to test immediately.</div>
+                            </div>
+                        </article>
+
+                        <article class="card chart-card">
+                            <div class="card-header">
+                                <div>
+                                    <h2 class="card-title">Uptime &amp; Check Breakdown</h2>
+                                    <p class="card-subtitle">Successful vs failed check distribution</p>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="detailBreakdownChart"></canvas>
+                                <div id="detailBreakdownEmpty" class="chart-empty" hidden>No check results recorded yet.</div>
+                            </div>
+                        </article>
+                    </div>
+
+                    <div class="charts-grid-2">
+                        <article class="card chart-card">
+                            <div class="card-header">
+                                <div>
+                                    <h2 class="card-title">Monitoring History Over Time</h2>
+                                    <p class="card-subtitle">Rolling uptime status per check (100% UP vs 0% DOWN)</p>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="detailUptimeTrendChart"></canvas>
+                                <div id="detailUptimeTrendEmpty" class="chart-empty" hidden>No historical trend available yet.</div>
+                            </div>
+                        </article>
+
+                        <article class="card">
+                            <div class="card-header">
+                                <div>
+                                    <h2 class="card-title">Monitor Incidents</h2>
+                                    <p class="card-subtitle">Downtime events detected for this endpoint</p>
+                                </div>
+                            </div>
+                            <div id="detailIncidentsContainer" class="table-container"></div>
+                        </article>
+                    </div>
+
+                    <article class="card">
+                        <div class="card-header">
+                            <div>
+                                <h2 class="card-title">Check Execution History</h2>
+                                <p class="card-subtitle">Most recent HTTP checks recorded in the database</p>
+                            </div>
+                        </div>
+                        <div id="detailHistoryContainer" class="table-container"></div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- VIEW 4: INCIDENTS -->
+            <section id="view-incidents" class="view-section" hidden>
+                <div class="kpi-grid kpi-grid-3">
+                    <article class="kpi-card">
+                        <div class="kpi-header"><span class="kpi-label">Open Incidents</span></div>
+                        <div id="incOpenCount" class="kpi-value text-danger">–</div>
+                        <div class="kpi-sub">Active unresolved outages</div>
+                    </article>
+                    <article class="kpi-card">
+                        <div class="kpi-header"><span class="kpi-label">Resolved Incidents</span></div>
+                        <div id="incResolvedCount" class="kpi-value text-success">–</div>
+                        <div class="kpi-sub">Recovered endpoints</div>
+                    </article>
+                    <article class="kpi-card">
+                        <div class="kpi-header"><span class="kpi-label">Total Tracked Downtime</span></div>
+                        <div id="incTotalDowntime" class="kpi-value">–</div>
+                        <div class="kpi-sub">Cumulative outage duration</div>
+                    </article>
+                </div>
+
+                <div class="toolbar card">
+                    <div class="segmented-control" role="tablist" aria-label="Filter incidents by status">
+                        <button class="seg-btn active" data-incident-filter="ALL" type="button">All Incidents</button>
+                        <button class="seg-btn" data-incident-filter="OPEN" type="button">Open</button>
+                        <button class="seg-btn" data-incident-filter="RESOLVED" type="button">Resolved</button>
+                    </div>
+                </div>
+
+                <article class="card">
+                    <div id="incidentsTableContainer" class="table-container"></div>
+                </article>
+            </section>
+        </main>
+    </div>
+</div>
+
+<!-- Add / Edit Monitor Modal -->
+<div id="monitorModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="monitorModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h2 id="monitorModalTitle">Add Monitor</h2>
+            <button id="closeMonitorModalBtn" class="icon-btn" type="button" aria-label="Close modal">&times;</button>
+        </div>
+
+        <form id="monitorForm" novalidate>
+            <input type="hidden" id="monitorIdField">
+
+            <div class="form-group">
+                <label for="monitorNameField">Monitor Name <span class="required">*</span></label>
+                <input id="monitorNameField" type="text" maxlength="120" placeholder="e.g., Production Auth API" required>
+                <span id="monitorNameError" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="monitorUrlField">Endpoint URL <span class="required">*</span></label>
+                <input id="monitorUrlField" type="url" maxlength="2048" placeholder="https://api.example.com/health" required>
+                <span class="field-hint">Must start with http:// or https://</span>
+                <span id="monitorUrlError" class="field-error"></span>
+            </div>
+
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label for="monitorIntervalField">Check Interval (s)</label>
+                    <input id="monitorIntervalField" type="number" min="5" max="86400" value="60" required>
+                    <span id="monitorIntervalError" class="field-error"></span>
+                </div>
+                <div class="form-group">
+                    <label for="monitorTimeoutField">Timeout (s)</label>
+                    <input id="monitorTimeoutField" type="number" min="1" max="60" value="5" required>
+                    <span id="monitorTimeoutError" class="field-error"></span>
+                </div>
+                <div class="form-group">
+                    <label for="monitorThresholdField">Failure Threshold</label>
+                    <input id="monitorThresholdField" type="number" min="1" max="20" value="3" required>
+                    <span id="monitorThresholdError" class="field-error"></span>
+                </div>
+            </div>
+
+            <div class="form-group checkbox-group">
+                <label class="checkbox-label">
+                    <input id="monitorEnabledField" type="checkbox" checked>
+                    <span>Enable automated monitoring immediately</span>
+                </label>
+            </div>
+
+            <div id="monitorFormError" class="alert alert-error" hidden></div>
+
+            <div class="modal-footer">
+                <button id="cancelMonitorModalBtn" class="btn btn-secondary" type="button">Cancel</button>
+                <button id="saveMonitorBtn" class="btn btn-primary" type="submit">Save Monitor</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+            <h2 id="deleteModalTitle">Delete Monitor</h2>
+            <button id="closeDeleteModalBtn" class="icon-btn" type="button" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete <strong id="deleteMonitorName"></strong>? This will permanently remove all recorded check history and incident records for this endpoint.</p>
+        </div>
+        <div class="modal-footer">
+            <button id="cancelDeleteBtn" class="btn btn-secondary" type="button">Cancel</button>
+            <button id="confirmDeleteBtn" class="btn btn-danger" type="button">Delete Monitor</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
