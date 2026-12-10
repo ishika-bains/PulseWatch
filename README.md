@@ -139,22 +139,20 @@ PulseWatch prevents noisy alerts from single transient failures by tying inciden
 
 ## Screenshots
 
-> Capture these 5 screenshots from the running dashboard and save them under `docs/screenshots/` using the exact filenames below:
-
 ### 1. Dashboard Overview
-![PulseWatch Dashboard Overview](docs/screenshots/dashboard-overview.png)
+![PulseWatch Dashboard Overview](docs/screenshots/dashboard.png)
 
 ### 2. Add Monitor & Monitored Endpoints
-![PulseWatch Monitors Management](docs/screenshots/monitors-management.png)
+![PulseWatch Monitors Management](docs/screenshots/monitors.png)
 
 ### 3. Monitor Details & History
-![PulseWatch Monitor Details and History](docs/screenshots/monitor-details-history.png)
+![PulseWatch Monitor Details and History](docs/screenshots/monitor-details.png)
 
 ### 4. Incident Management
-![PulseWatch Incident Management](docs/screenshots/incident-management.png)
+![PulseWatch Incident Management](docs/screenshots/incidents.png)
 
 ### 5. Analytics & Charts
-![PulseWatch Analytics and Charts](docs/screenshots/analytics-charts.png)
+![PulseWatch Analytics and Charts](docs/screenshots/analytics.png)
 
 ---
 
